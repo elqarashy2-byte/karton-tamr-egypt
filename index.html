@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>حوش مصطفى: حط لي كرتون تمر</title>
+  <meta name="description" content="افتح حوشك، وخل أهلك وأصحابك يحطون لك كراتين تمر داخلها رسايل. تنفتح كلها مع مغرب أول يوم رمضان." />
+  <meta name="theme-color" content="#e6dcc8" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234a2412'/%3E%3Cpath d='M40 16a18 18 0 1 0 10 30 14 14 0 1 1-10-30z' fill='%23f5d483'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Subtle atmospheric dusk overlay -->
+  <div id="dusk" aria-hidden="true"></div>
+
+  <!-- Full-bleed interactive 3D Ramadan courtyard -->
+  <canvas id="gl" role="img" aria-label="جلسة قدام بيت رمضاني وعليها كراتين تمر وتلفزيون قديم"></canvas>
+
+  <!-- Loading veil with smooth fade-out -->
+  <div id="loader" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-crescent" aria-hidden="true"></div>
+      <div class="loader-brand">كرتون تمر</div>
+      <div class="loader-sub">جاري تجهيز الحوش والتلفزيون...</div>
+    </div>
+  </div>
+
+  <!-- 3D-tracked TV Screen Overlay (projected via matrix3d onto the 3D wooden CRT TV) -->
+  <div id="tscr" class="tv-screen" aria-label="شاشة التلفزيون المصري في رمضان">
+    <div class="tv-glass">
+      <iframe
+        id="tv-iframe"
+        title="التلفزيون المصري - رمضان"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+      <div class="tv-crt-lines" aria-hidden="true"></div>
+      <div class="tv-vignette" aria-hidden="true"></div>
+      <div class="tv-static" id="tv-static" aria-hidden="true"></div>
+      <div class="tv-osd" id="tv-osd" aria-hidden="true">CH 01 • بوجي وطمطم</div>
+    </div>
+  </div>
+
+  <!-- 3D-tracked TV Bezel Controls -->
+  <div id="tvh" class="tv-bezel-controls">
+    <button id="tmute" class="tv-knob" type="button" aria-label="كتم صوت التلفزيون" title="تشغيل/كتم صوت التلفزيون">
+      <svg id="tmute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path class="mute-x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"></path>
+        <path class="sound-w" d="M16 9.5q2 2.5 0 5M18.8 7q4 5 0 10" style="display:none"></path>
+      </svg>
+    </button>
+    <button id="tchan" class="tv-knob tv-knob-ch" type="button" aria-label="تغيير القناة المصرية" title="القناة التالية">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="7" width="18" height="13" rx="2"></rect>
+        <path d="M8 3l4 4 4-4"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Top Minimal Header -->
+  <header id="topbar">
+    <span id="logo">كرتون تمر</span>
+    <nav class="top-actions" aria-label="أدوات الحوش">
+      <button id="tv-bar-btn" type="button" class="pill-mini" aria-haspopup="dialog">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="tv-bar-label">القناة: بوجي وطمطم</span>
+      </button>
+      <button id="snd" type="button">كتم الصوت</button>
+      <button id="how" type="button">كيف؟</button>
+    </nav>
+  </header>
+
+  <!-- Subtle camera hint -->
+  <div id="hint" aria-hidden="true">اسحب للتدوير • مرّر للتقريب</div>
+
+  <!-- Toast notification -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Main Bottom-Right Docked Info Card -->
+  <section id="home" aria-labelledby="title">
+    <h1 id="title">حوش مصطفى</h1>
+    <p id="stat">الحوش ينتظر أول كرتون</p>
+    <p id="left">باقي -- يوم و-- ساعات وتنفتح مع مغرب أول يوم رمضان</p>
+    <p id="grow">باقي 3 كراتين ويجيه القطو</p>
+    <div class="row">
+      <button id="add" class="go" type="button">حط كرتون تمر</button>
+      <button id="mine" class="txt" type="button">افتح حوشك</button>
+    </div>
+    <div class="sub">
+      <button id="mode" class="txt" type="button">بلاغ على الحوش</button>
+      <button id="thisb" class="txt" type="button">هذا حوشي</button>
+      <button id="listb" class="txt" type="button">الكراتين</button>
+    </div>
+  </section>
+
+  <!-- Modal Overlay Root -->
+  <div id="modal-root" aria-live="polite"></div>
+
+  <!-- TV Channel Switcher Mini-Drawer -->
+  <div id="tv-drawer" role="dialog" aria-label="قنوات التلفزيون المصري في رمضان" hidden>
+    <div class="tv-drawer-head">
+      <strong>تلفزيون رمضان المصري</strong>
+      <button id="tv-drawer-close" class="txt close-mini" type="button">إغلاق</button>
+    </div>
+    <div id="tv-channel-list" class="tv-channel-list"></div>
+  </div>
+
+  <!-- Subtle Footer Credit inside floating chip -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
